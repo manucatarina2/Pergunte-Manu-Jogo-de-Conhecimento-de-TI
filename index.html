@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pergunte à Manu: Jogo de Conhecimento de TI</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #ffc0e3;
+            color: #333;
+        }
+        body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: url('fundo.png') no-repeat center center;
+    background-size: cover;
+    opacity: 0.3; 
+    pointer-events: none;
+    z-index: -1; 
+}
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .game-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #e653a6;
+            margin-bottom: 10px;
+        }
+
+        .welcome-message {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .level-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .level-btn {
+            padding: 8px 16px;
+            border: 2px solid #ff69b4;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            background: white;
+            color: #ff69b4;
+        }
+
+        .level-btn:hover {
+            background: #ff69b4;
+            color: white;
+        }
+
+        .level-btn.active {
+            background: #d63384;
+            color: white;
+            border-color: #d63384;
+        }
+
+        .game-area {
+            display: none;
+        }
+
+        .game-area.active {
+            display: block;
+        }
+
+        .score-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px solid #ff69b4;
+        }
+
+        .score {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #d63384;
+            margin-bottom: 10px;
+        }
+
+        .items-container {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+
+        .items-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #d63384;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 8px;
+        }
+
+        .tech-item {
+            background: #ff69b4;
+            color: white;
+            padding: 8px 6px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            cursor: grab;
+            font-size: 0.85rem;
+        }
+
+        .tech-item:hover {
+            background: #ff1493;
+        }
+
+        .tech-item.dragging {
+            opacity: 0.5;
+        }
+
+        .categories {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .category {
+            background: #f8f9fa;
+            border: 2px dashed #ff69b4;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 100px;
+            text-align: center;
+        }
+
+        .category h3 {
+            color: #d63384;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .category.drag-over {
+            background: #e8f5e8;
+            border-color: #28a745;
+        }
+
+        .category.correct {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .category.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .dropped-item {
+            background: #28a745;
+            color: white;
+            padding: 5px 8px;
+            border-radius: 4px;
+            margin: 2px;
+            display: inline-block;
+            font-size: 0.8rem;
+        }
+
+        .start-btn {
+            background: #ff3ea5;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .start-btn:hover {
+            background: #dc143c;
+        }
+
+        @media (max-width: 768px) {
+            .categories {
+                grid-template-columns: 1fr;
+            }
+            
+            .level-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .game-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="hello.png" alt="Hello" width="90" height="90" style="margin-bottom: 10px;">
+            <h1 class="game-title">Pergunte à Manu: Jogo de Conhecimento de TI</h1>
+            <p class="welcome-message">Arraste as tecnologias para as categorias corretas!</p>
+        </div>
+        
+        <div class="level-selector">
+            <button class="level-btn" data-level="easy">Fácil (8 itens)</button>
+            <button class="level-btn" data-level="medium">Médio (15 itens)</button>
+            <button class="level-btn" data-level="hard">Difícil (25 itens)</button>
+        </div>
+        
+        <div class="game-area" id="gameArea">
+            <div class="score-panel">
+                <div class="score" id="score">100</div>
+                <p>Pontuação</p>
+                <button class="start-btn" id="startBtn">Iniciar Jogo</button>
+            </div>
+            
+            <div class="items-container">
+                <h3 class="items-title">Tecnologias para Classificar</h3>
+                <div class="items-grid" id="itemsGrid"></div>
+            </div>
+            
+            <div class="categories">
+                <div class="category" data-category="programming-languages">
+                    <h3>Linguagens de Programação</h3>
+                    <div class="dropped-items" id="programming-items"></div>
+                </div>
+                <div class="category" data-category="frameworks">
+                    <h3>Frameworks / Bibliotecas</h3>
+                    <div class="dropped-items" id="frameworks-items"></div>
+                </div>
+                <div class="category" data-category="relational-db">
+                    <h3>Banco de Dados Relacional</h3>
+                    <div class="dropped-items" id="relational-items"></div>
+                </div>
+                <div class="category" data-category="non-relational-db">
+                    <h3>Banco de Dados Não Relacional</h3>
+                    <div class="dropped-items" id="nosql-items"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados das tecnologias
+        const technologies = {
+            easy: [
+                { name: "JavaScript", category: "programming-languages" },
+                { name: "React", category: "frameworks" },
+                { name: "MySQL", category: "relational-db" },
+                { name: "MongoDB", category: "non-relational-db" },
+                { name: "Python", category: "programming-languages" },
+                { name: "Vue.js", category: "frameworks" },
+                { name: "PostgreSQL", category: "relational-db" },
+                { name: "Redis", category: "non-relational-db" }
+            ],
+            medium: [
+                { name: "JavaScript", category: "programming-languages" },
+                { name: "Python", category: "programming-languages" },
+                { name: "Java", category: "programming-languages" },
+                { name: "React", category: "frameworks" },
+                { name: "Vue.js", category: "frameworks" },
+                { name: "Angular", category: "frameworks" },
+                { name: "MySQL", category: "relational-db" },
+                { name: "PostgreSQL", category: "relational-db" },
+                { name: "SQLite", category: "relational-db" },
+                { name: "MongoDB", category: "non-relational-db" },
+                { name: "Redis", category: "non-relational-db" },
+                { name: "Cassandra", category: "non-relational-db" },
+                { name: "C#", category: "programming-languages" },
+                { name: "Laravel", category: "frameworks" },
+                { name: "CouchDB", category: "non-relational-db" }
+            ],
+            hard: [
+                { name: "JavaScript", category: "programming-languages" },
+                { name: "Python", category: "programming-languages" },
+                { name: "Java", category: "programming-languages" },
+                { name: "C#", category: "programming-languages" },
+                { name: "PHP", category: "programming-languages" },
+                { name: "Ruby", category: "programming-languages" },
+                { name: "Go", category: "programming-languages" },
+                { name: "Rust", category: "programming-languages" },
+                { name: "React", category: "frameworks" },
+                { name: "Vue.js", category: "frameworks" },
+                { name: "Angular", category: "frameworks" },
+                { name: "Laravel", category: "frameworks" },
+                { name: "Django", category: "frameworks" },
+                { name: "Spring", category: "frameworks" },
+                { name: "Express.js", category: "frameworks" },
+                { name: "MySQL", category: "relational-db" },
+                { name: "PostgreSQL", category: "relational-db" },
+                { name: "SQLite", category: "relational-db" },
+                { name: "Oracle", category: "relational-db" },
+                { name: "SQL Server", category: "relational-db" },
+                { name: "MongoDB", category: "non-relational-db" },
+                { name: "Redis", category: "non-relational-db" },
+                { name: "Cassandra", category: "non-relational-db" },
+                { name: "CouchDB", category: "non-relational-db" },
+                { name: "Neo4j", category: "non-relational-db" }
+            ]
+        };
+
+        // Estado do jogo
+        let currentLevel = null;
+        let currentScore = 100;
+        let gameStarted = false;
+        let totalItems = 0;
+        let correctItems = 0;
+
+        // Sons de feedback
+        function playSound(frequency, duration, type = 'sine') {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (e) {
+                console.log("Áudio não suportado");
+            }
+        }
+
+        function playCorrectSound() {
+            playSound(523.25, 0.2);
+            setTimeout(() => playSound(659.25, 0.2), 100);
+        }
+
+        function playIncorrectSound() {
+            playSound(220, 0.3, 'sawtooth');
+        }
+
+        // Seletores de nível
+        document.querySelectorAll('.level-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLevel = btn.dataset.level;
+                document.getElementById('gameArea').classList.add('active');
+                resetGame();
+            });
+        });
+
+        // Botão iniciar
+        document.getElementById('startBtn').addEventListener('click', startGame);
+
+        function resetGame() {
+            currentScore = 100;
+            correctItems = 0;
+            gameStarted = false;
+            document.getElementById('score').textContent = currentScore;
+            document.getElementById('itemsGrid').innerHTML = '';
+            document.querySelectorAll('.dropped-items').forEach(container => {
+                container.innerHTML = '';
+            });
+            document.querySelectorAll('.category').forEach(cat => {
+                cat.classList.remove('correct', 'incorrect', 'drag-over');
+            });
+        }
+
+        function startGame() {
+            if (!currentLevel) return;
+            
+            gameStarted = true;
+            const levelData = technologies[currentLevel];
+            totalItems = levelData.length;
+            
+            // Embaralhar itens
+            const shuffled = [...levelData].sort(() => Math.random() - 0.5);
+            
+            const itemsGrid = document.getElementById('itemsGrid');
+            itemsGrid.innerHTML = '';
+            
+            shuffled.forEach((tech, index) => {
+                const item = document.createElement('div');
+                item.className = 'tech-item';
+                item.draggable = true;
+                item.textContent = tech.name;
+                item.dataset.category = tech.category;
+                item.dataset.id = index;
+                
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                
+                itemsGrid.appendChild(item);
+            });
+            
+            // Configurar zonas de drop
+            document.querySelectorAll('.category').forEach(category => {
+                category.addEventListener('dragover', handleDragOver);
+                category.addEventListener('drop', handleDrop);
+                category.addEventListener('dragenter', handleDragEnter);
+                category.addEventListener('dragleave', handleDragLeave);
+            });
+        }
+
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.id);
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+        }
+
+        function handleDragEnter(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            
+            const itemId = e.dataTransfer.getData('text/plain');
+            const draggedItem = document.querySelector(`[data-id="${itemId}"]`);
+            
+            if (!draggedItem) return;
+            
+            const dropCategory = e.currentTarget.dataset.category;
+            const itemCategory = draggedItem.dataset.category;
+            
+            if (itemCategory === dropCategory) {
+                // Acerto
+                playCorrectSound();
+                e.currentTarget.classList.add('correct');
+                correctItems++;
+                
+                // Adicionar item à categoria
+                const droppedItem = document.createElement('div');
+                droppedItem.className = 'dropped-item';
+                droppedItem.textContent = draggedItem.textContent;
+                e.currentTarget.querySelector('.dropped-items').appendChild(droppedItem);
+                
+                // Remover item original
+                draggedItem.remove();
+                
+                setTimeout(() => {
+                    e.currentTarget.classList.remove('correct');
+                }, 600);
+                
+            } else {
+                // Erro
+                playIncorrectSound();
+                e.currentTarget.classList.add('incorrect');
+                currentScore = Math.max(0, currentScore - 5);
+                document.getElementById('score').textContent = currentScore;
+                
+                setTimeout(() => {
+                    e.currentTarget.classList.remove('incorrect');
+                }, 600);
+            }
+            
+            // Verificar se o jogo terminou
+            if (correctItems === totalItems) {
+                setTimeout(() => {
+                    endGame();
+                }, 1000);
+            }
+        }
+
+        function endGame() {
+            let message = `Parabéns! Você completou o desafio com ${currentScore} pontos!`;
+            let icon = 'success';
+            
+            if (currentScore >= 80) {
+                message += '\n Excelente desempenho!';
+            } else if (currentScore >= 60) {
+                message += '\n Bom trabalho!';
+            } else {
+                message += '\n Continue praticando!';
+                icon = 'info';
+            }
+            
+            Swal.fire({
+                title: 'Jogo Concluído!',
+                text: message,
+                icon: icon,
+                confirmButtonText: 'Jogar Novamente',
+                confirmButtonColor: '#ff69b4'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    resetGame();
+                    startGame();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
